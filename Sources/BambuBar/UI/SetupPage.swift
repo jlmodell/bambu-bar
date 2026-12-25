@@ -121,6 +121,7 @@ struct SetupPage: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
+            SnapmakerSetup()
         }
         .onAppear {
             store.reloadSlicerPrinters()

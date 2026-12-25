@@ -590,7 +590,7 @@ struct PrintControls: View {
                     .buttonStyle(ControlButtonStyle(tint: Palette.failed))
                     .help(lockedHelp ?? String(localized: "Stop the print"))
             }
-            if status.state.isActive {
+            if status.state.isActive && store.config?.model?.hasSpeedProfiles != false {
                 Menu {
                     Picker("Speed", selection: Binding(get: { store.speed }, set: { store.setSpeed($0) })) {
                         ForEach(SpeedLevel.allCases) { level in
@@ -655,7 +655,7 @@ struct ConnectionCard: View {
     private var title: String {
         switch store.phase {
         case .connecting: return String(localized: "Connecting to \(store.printerName)…")
-        case .unauthorized: return String(localized: "Access code rejected")
+        case .unauthorized: return store.linkSummary
         case .certificate: return String(localized: "Can't verify the printer")
         case .localNetworkDenied: return String(localized: "Bambu Bar can't reach your network")
         default: return String(localized: "\(store.printerName) is offline")

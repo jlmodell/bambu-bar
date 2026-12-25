@@ -297,7 +297,7 @@ final class PrinterStore {
         // far, and a widget reading it then showed another printer than its own.
         holdsWidgetSnapshot = true
         for session in loadConfigs().map({ add($0) }) {
-            if let code = Keychain.accessCode(for: session.config.serial) {
+            if let code = session.savedCode {
                 session.start(accessCode: code, insecure: insecureTLS)
             }
         }
@@ -415,7 +415,9 @@ final class PrinterStore {
     /// Saves a printer (new, or a new address/code for a known one) and connects to it.
     func connect(to config: PrinterConfig, accessCode: String, alternatives: [String] = []) {
         let code = accessCode.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !isDemo { Keychain.setAccessCode(code, for: config.serial) }
+        if !isDemo {
+            if code.isEmpty { Keychain.removeAccessCode(for: config.serial) } else { Keychain.setAccessCode(code, for: config.serial) }
+        }
         let session: PrinterSession
         if let existing = self.session(config.serial) {
             var config = config
@@ -883,7 +885,7 @@ final class PrinterStore {
 
     var onboardingCapabilities: OnboardingCapabilities? {
         guard isConfigured else { return nil }
-        let supportsCamera = !isDemo && Self.emulatorSettings == nil
+        let supportsCamera = !isDemo && Self.emulatorSettings == nil && current?.config.isMoonraker != true
         return OnboardingCapabilities(supportsCamera: supportsCamera, hasMultiplePrinters: hasMultiplePrinters)
     }
 

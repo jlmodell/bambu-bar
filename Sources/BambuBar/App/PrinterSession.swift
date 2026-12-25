@@ -36,7 +36,7 @@ final class PrinterSession: Identifiable {
     var onAck: ((PrinterSession, String, Bool, String?) -> Void)?
     var onHeartbeat: ((PrinterSession) -> Void)?
 
-    @ObservationIgnored private let connection = PrinterConnection()
+    @ObservationIgnored private let connection: PrinterLink
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var demo: DemoDriver?
     @ObservationIgnored private var insecure = false
@@ -50,8 +50,16 @@ final class PrinterSession: Identifiable {
         id = config.serial
         self.config = config
         self.defaults = defaults
+        if config.isMoonraker {
+            let moonraker = MoonrakerConnection()
+            connection = moonraker
+            moonraker.onStatus = { [weak self] status in self?.received(status, canceled: status.canceled) }
+        } else {
+            let mqtt = PrinterConnection()
+            connection = mqtt
+            mqtt.onStatus = { [weak self] status, doc in self?.received(status, canceled: ReportParser.wasCanceled(doc)) }
+        }
         connection.onPhase = { [weak self] phase in self?.phaseChanged(phase) }
-        connection.onStatus = { [weak self] status, doc in self?.received(status, canceled: ReportParser.wasCanceled(doc)) }
         connection.onAck = { [weak self] command, ok, reason in
             guard let self else { return }
             if !ok { self.pendingLeftLight = nil; self.pendingRightLight = nil; self.pendingSpeed = nil }
@@ -107,7 +115,7 @@ final class PrinterSession: Identifiable {
 
     /// Reconnects with the stored code, e.g. after the printer moved to a new IP address.
     func restart() {
-        guard demo == nil, let code = Keychain.accessCode(for: config.serial) else { return }
+        guard demo == nil, let code = savedCode else { return }
         activeCode = code
         failedSinceOnline = false
         connection.start(config, accessCode: code, insecure: insecure)
@@ -127,12 +135,14 @@ final class PrinterSession: Identifiable {
     }
     var speed: SpeedLevel { pendingSpeed ?? status?.speed ?? .standard }
     var accessCode: String? { Keychain.accessCode(for: config.serial) }
+    /// The code to connect with; nil when it's missing. A U1 usually needs none, so its missing code is an empty one.
+    var savedCode: String? { accessCode ?? (config.isMoonraker ? "" : nil) }
     var isDemo: Bool { demo != nil }
     var cameraTransport: CameraTransport { CameraTransport.forModel(config.modelName) }
     var cameraAccessCode: String? { activeCode ?? accessCode }
     /// The camera appears (and may stream) only with both switches on: Settings → Camera, and this printer's on
     /// the Printer page settings. Off, nothing about it shows: not on the Printer page, in the panel or in the menus.
-    var showsCamera: Bool { !isDemo && PrinterStore.shared.cameraEnabled && config.cameraEnabled == true }
+    var showsCamera: Bool { !isDemo && !config.isMoonraker && PrinterStore.shared.cameraEnabled && config.cameraEnabled == true }
 
     var linkSummary: String {
         switch phase {
@@ -140,7 +150,7 @@ final class PrinterSession: Identifiable {
         case .connecting: return String(localized: "Connecting…")
         case .online: return String(localized: "Connected")
         case .offline: return String(localized: "Offline")
-        case .unauthorized: return String(localized: "Access code rejected")
+        case .unauthorized: return config.isMoonraker ? String(localized: "API key needed") : String(localized: "Access code rejected")
         case .certificate: return String(localized: "Certificate not trusted")
         case .localNetworkDenied: return String(localized: "No local network access")
         }
@@ -149,6 +159,8 @@ final class PrinterSession: Identifiable {
     var linkDetail: String? {
         switch phase {
         case .offline(let reason): return reason
+        case .unauthorized where config.isMoonraker:
+            return String(localized: "The printer asks for a Moonraker API key. Enter it on the Printer page, under Settings → IP address → Change.")
         case .unauthorized: return String(localized: "Check the access code on the printer's screen (Settings → Network) and enter it again.")
         case .certificate(let reason): return String(localized: "The printer's TLS certificate couldn't be verified: \(reason)")
         case .localNetworkDenied: return LocalNetwork.advice

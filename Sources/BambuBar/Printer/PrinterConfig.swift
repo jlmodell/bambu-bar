@@ -45,11 +45,17 @@ struct PrinterConfig: Codable, Equatable {
 
     var modelName: String { PrinterModel.name(for: modelCode, serial: serial) }
     var model: PrinterModel? { PrinterModel.find(code: modelCode, serial: serial) }
+    /// "Bambu Lab P2S", "Snapmaker U1".
+    var fullModelName: String { model?.fullName ?? "Bambu Lab \(modelName)" }
+    /// A Snapmaker U1, reached through Moonraker: no access code needed, no announcements, no camera here.
+    var isMoonraker: Bool { model?.isMoonraker == true }
+    /// The serial as the printer has it.
+    var displaySerial: String { isMoonraker ? String(serial.dropFirst(PrinterModel.snapmakerU1.serialPrefix.count)) : serial }
 
-    /// Printers listen on 8883; `host:port` reaches a mock printer (scripts/fleet).
+    /// Bambu Lab printers listen on 8883, Moonraker on 7125; `host:port` reaches a mock printer (scripts/fleet).
     var endpoint: (host: String, port: UInt16) {
         let parts = host.split(separator: ":")
-        guard parts.count == 2, let port = UInt16(parts[1]) else { return (host, 8883) }
+        guard parts.count == 2, let port = UInt16(parts[1]) else { return (host, isMoonraker ? 7125 : 8883) }
         return (String(parts[0]), port)
     }
 

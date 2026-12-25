@@ -106,8 +106,11 @@ struct Spool: Codable, Equatable, Identifiable, Sendable {
     /// the P3C's AMS 3P follows.
     static let ams3hBase = 1024
     static let ams3pBase = 1056
+    /// The Snapmaker U1's toolheads, each with a filament of its own: 2048 + toolhead.
+    static let toolheadBase = 2048
 
     var isExternal: Bool { id == Self.externalID }
+    var isToolhead: Bool { id >= Self.toolheadBase }
     var remainText: String {
         if !isLoaded { return String(localized: "Empty", comment: "Filament slot") }
         if let remain { return "\(remain)%" }
@@ -166,7 +169,8 @@ struct Spool: Codable, Equatable, Identifiable, Sendable {
 enum AMSKind: String, Codable, Sendable {
     /// `ams3h`: the H3C's 9-slot AMS, wired to its hotend rack (Bambu Studio's ZMULTI_A). `ams3p`: the P3C's
     /// 7-slot AMS, wired to its SwapTek tool rack (ZMULTI_B).
-    case ams, lite, pro2, ht, ams3h, ams3p
+    /// `toolheads`: not an AMS but the Snapmaker U1's four toolheads.
+    case ams, lite, pro2, ht, ams3h, ams3p, toolheads
 
     init(from decoder: Decoder) throws {
         let raw = try decoder.singleValueContainer().decode(String.self)
@@ -185,6 +189,7 @@ enum AMSKind: String, Codable, Sendable {
         case .ht: return "AMS HT"
         case .ams3h: return "AMS 3H"
         case .ams3p: return "AMS 3P"
+        case .toolheads: return String(localized: "Toolheads", comment: "The Snapmaker U1's four toolheads, each with its own filament")
         }
     }
 }
@@ -202,7 +207,7 @@ struct AMSUnit: Codable, Equatable, Identifiable, Sendable {
 
     /// "AMS A", "AMS 2 Pro B"…
     var title: String {
-        if kind == .ams3h || kind == .ams3p { return kind.title }
+        if kind == .ams3h || kind == .ams3p || kind == .toolheads { return kind.title }
         if id >= 128 { return "\(kind.title) \(id - 127)" }
         return "\(kind.title) \(String(UnicodeScalar(UInt8(65 + min(id, 25)))))"
     }

@@ -581,7 +581,8 @@ extension PrinterArt {
     init(status: PrinterStatus?, model: String? = nil, dimmed: Bool = false, animated: Bool = true, lightOverride: Bool? = nil,
          monochrome: Bool = false, contactShadow: Bool = true) {
         let s = status
-        let unit = s?.ams.first
+        // The U1 carries its spools at its sides, not in a unit on top.
+        let unit = s?.ams.first.flatMap { $0.kind == .toolheads ? nil : $0 }
         let active = s?.activeSpool
         self.init(state: s?.state ?? .idle,
                   progress: Double(s?.progress ?? 0) / 100,

@@ -44,7 +44,20 @@ struct PrinterModel: Equatable, Sendable {
 
     var buildVolumeText: String { "\(buildVolume.x) × \(buildVolume.y) × \(buildVolume.z) mm" }
 
+    /// The one printer here that isn't Bambu Lab's: it talks through Klipper's Moonraker instead of MQTT.
+    var isMoonraker: Bool { code == Self.snapmakerU1.code }
+    /// "Bambu Lab P2S", "Snapmaker U1".
+    var fullName: String { isMoonraker ? name : "Bambu Lab \(name)" }
+    /// Silent, Standard, Sport and Ludicrous are Bambu Lab's.
+    var hasSpeedProfiles: Bool { !isMoonraker }
+
+    var nozzlesText: String {
+        if isMoonraker { return String(localized: "Four toolheads, up to \(nozzleMax) °C") }
+        return nozzleCount == 2 ? String(localized: "Two, up to \(nozzleMax) °C") : String(localized: "One, up to \(nozzleMax) °C")
+    }
+
     var chamberText: String {
+        if isMoonraker { return String(localized: "Temperature sensor, optional top cover") }
         if let max = chamberHeaterMax { return String(localized: "Heated, up to \(max) °C") }
         if hasChamberSensor { return String(localized: "Enclosed, with temperature sensor") }
         return isEnclosed ? String(localized: "Enclosed") : String(localized: "Open frame")
@@ -52,6 +65,7 @@ struct PrinterModel: Equatable, Sendable {
 
     var filamentSystemsText: String {
         if usesAMSLite { return "AMS Lite" }
+        if isMoonraker { return String(localized: "One per toolhead", comment: "How the Snapmaker U1 takes filament") }
         switch code {
         case "N10": return "AMS 3H, AMS, AMS 2 Pro, AMS HT"
         case "N11": return "AMS 3P, AMS, AMS 2 Pro, AMS HT"
@@ -115,6 +129,15 @@ struct PrinterModel: Equatable, Sendable {
               nozzleCount: 1, nozzleMax: 350, bedMax: 120, buildVolume: (340, 320, 340), hasLidar: false, hasLaserModule: true),
     ]
 
+    /// Snapmaker's four-toolhead printer, from its published specifications and firmware. Kept out of `all`, which is
+    /// Bambu Lab's line. Its "serial prefix" is one Bambu Bar puts before the printer's own serial
+    /// (`MoonrakerReport.Product.identity`). `nozzleCount` is 1 because one toolhead prints while the others are parked.
+    static let snapmakerU1 = PrinterModel(
+        code: "SNAPMAKER-U1", name: "Snapmaker U1", shape: .enclosed, serialPrefix: "U1-", isEnclosed: true, hasChamberSensor: true,
+        chamberHeaterMax: nil, hasAuxFan: true, hasChamberFan: false, hasAMSHumidity: false, usesAMSLite: false,
+        nozzleCount: 1, nozzleMax: 300, bedMax: 100, buildVolume: (270, 270, 270), hasLidar: false, hasLaserModule: false)
+    private static let known = all + [snapmakerU1]
+
     /// Other ids the same models report (older firmware, Pro and V2 variants; the V2 ids are each profile's
     /// `subseries` in Bambu Studio's resources/printers).
     private static let aliases: [String: String] = [
@@ -126,16 +149,16 @@ struct PrinterModel: Equatable, Sendable {
     /// saved "N7" for printers typed in by hand, which named an A1 a P2S everywhere.
     static func find(code: String, serial: String = "") -> PrinterModel? {
         let prefix = serial.prefix(3).uppercased()
-        if !prefix.isEmpty, let match = all.first(where: { $0.serialPrefix == prefix }) { return match }
+        if !prefix.isEmpty, let match = known.first(where: { $0.serialPrefix == prefix }) { return match }
         let upper = code.uppercased()
         let id = aliases[upper] ?? upper
-        return all.first { $0.code == id }
+        return known.first { $0.code == id }
     }
 
     /// By display name ("P2S", "A1 mini") or model id; what the widget gets in its snapshot.
     static func named(_ name: String?) -> PrinterModel? {
         guard let name, !name.isEmpty else { return nil }
-        return all.first { $0.name.caseInsensitiveCompare(name) == .orderedSame } ?? find(code: name)
+        return known.first { $0.name.caseInsensitiveCompare(name) == .orderedSame } ?? find(code: name)
     }
 
     static func name(for code: String, serial: String = "") -> String {

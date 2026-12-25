@@ -98,7 +98,7 @@ struct FleetCard: View {
                 }
                 Divider()
                 // What the printer really is and where it's reached, whatever it's called in Bambu Bar.
-                Text("Bambu Lab \(session.config.modelName) · \(session.config.host)")
+                Text(verbatim: "\(session.config.fullModelName) · \(session.config.host)")
                     .font(.system(size: 11)).foregroundStyle(.secondary)
                     .lineLimit(1).truncationMode(.middle)
             }

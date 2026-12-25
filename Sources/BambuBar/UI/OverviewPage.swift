@@ -49,7 +49,7 @@ struct OverviewPage: View {
 
     private var subtitle: String {
         guard let config = store.config else { return "" }
-        var parts = ["Bambu Lab \(config.modelName)", config.host]
+        var parts = [config.fullModelName, config.host]
         if let fw = store.status?.firmware { parts.append(String(localized: "Firmware \(fw)")) }
         return parts.joined(separator: " · ")
     }
@@ -83,7 +83,9 @@ struct OverviewPage: View {
             SectionLabel("Printer")
             HStack(alignment: .top, spacing: 10) {
                 VStack(spacing: 9) {
-                    DetailRow(title: "Speed", value: String(localized: "\(store.speed.title) (\(store.speed.percent)%)", comment: "Speed profile and its percentage"), symbol: "speedometer")
+                    if store.config?.model?.hasSpeedProfiles != false {
+                        DetailRow(title: "Speed", value: String(localized: "\(store.speed.title) (\(store.speed.percent)%)", comment: "Speed profile and its percentage"), symbol: "speedometer")
+                    }
                     DetailRow(title: "Nozzle", value: nozzleText(s), symbol: "pencil.tip")
                     // Only printers with a door sensor report the door.
                     if let open = s.doorOpen {
@@ -128,7 +130,7 @@ struct ModelCard: View {
             VStack(spacing: 9) {
                 DetailRow(title: "Build volume", value: model.buildVolumeText, symbol: "cube")
                 DetailRow(title: "Chamber", value: model.chamberText, symbol: model.isEnclosed ? "square.stack.3d.up.fill" : "square.stack.3d.up")
-                DetailRow(title: "Nozzles", value: model.nozzleCount == 2 ? String(localized: "Two, up to \(model.nozzleMax) °C") : String(localized: "One, up to \(model.nozzleMax) °C"), symbol: "flame")
+                DetailRow(title: "Nozzles", value: model.nozzlesText, symbol: "flame")
             }
             .panel(radius: 16, padding: 13)
             VStack(spacing: 9) {

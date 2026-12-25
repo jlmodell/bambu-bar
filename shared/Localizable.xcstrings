@@ -14930,6 +14930,7 @@
       }
     },
     "Bambu Lab %@": {
+      "comment": "Windows: a printer's maker and model",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -15036,6 +15037,7 @@
       }
     },
     "Bambu Lab %@ · %@": {
+      "comment": "Windows: a printer's maker and model",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -89821,6 +89823,53 @@
           }
         }
       }
+    },
+    "Toolheads": {
+      "comment": "The Snapmaker U1's four toolheads, each with its own filament",
+      "shouldTranslate": false
+    },
+    "Four toolheads, up to %lld °C": {
+      "shouldTranslate": false
+    },
+    "Temperature sensor, optional top cover": {
+      "shouldTranslate": false
+    },
+    "One per toolhead": {
+      "comment": "How the Snapmaker U1 takes filament",
+      "shouldTranslate": false
+    },
+    "API key needed": {
+      "shouldTranslate": false
+    },
+    "The printer asks for a Moonraker API key. Enter it on the Printer page, under Settings → IP address → Change.": {
+      "shouldTranslate": false
+    },
+    "API key (optional)": {
+      "shouldTranslate": false
+    },
+    "Reserve this address for the printer in your router: Bambu Bar can't follow a Snapmaker to a new one.": {
+      "shouldTranslate": false
+    },
+    "Add a Snapmaker U1": {
+      "shouldTranslate": false
+    },
+    "The address is on the printer's screen, in its network settings. It needs an API key only if you set Moonraker up to ask for one.": {
+      "shouldTranslate": false
+    },
+    "The printer asks for a Moonraker API key.": {
+      "shouldTranslate": false
+    },
+    "Klipper isn't ready on the printer.": {
+      "shouldTranslate": false
+    },
+    "That address didn't answer as a Snapmaker U1.": {
+      "shouldTranslate": false
+    },
+    "Another printer answered at this address.": {
+      "shouldTranslate": false
+    },
+    "Klipper has stopped on the printer.": {
+      "shouldTranslate": false
     }
   },
   "version": "1.0"

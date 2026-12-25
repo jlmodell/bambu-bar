@@ -42,8 +42,8 @@ struct PrinterSettingsGroup: View {
                                 .controlSize(.small)
                         }
                     }
-                    SettingsRow("Model") { Text("Bambu Lab \(config.modelName)").foregroundStyle(.secondary) }
-                    SettingsRow("Serial number") { Text(config.serial).foregroundStyle(.secondary).textSelection(.enabled) }
+                    SettingsRow("Model") { Text(verbatim: config.fullModelName).foregroundStyle(.secondary) }
+                    SettingsRow("Serial number") { Text(config.displaySerial).foregroundStyle(.secondary).textSelection(.enabled) }
                     SettingsRow("Status") {
                         HStack(spacing: 6) {
                             Circle().fill(store.isOnline ? Palette.accent : Palette.paused).frame(width: 7, height: 7)
@@ -54,8 +54,8 @@ struct PrinterSettingsGroup: View {
                         SettingsRow("IP address") {
                             TextField("IP address", text: $host).textFieldStyle(.roundedBorder).frame(width: 220)
                         }
-                        SettingsRow("Access code") {
-                            SecureField("Access code", text: $code).textFieldStyle(.roundedBorder).frame(width: 220)
+                        SettingsRow(config.isMoonraker ? "API key (optional)" : "Access code") {
+                            SecureField(config.isMoonraker ? "API key (optional)" : "Access code", text: $code).textFieldStyle(.roundedBorder).frame(width: 220)
                                 .onSubmit(applyConnection)
                         }
                         HStack {
@@ -64,7 +64,7 @@ struct PrinterSettingsGroup: View {
                             Button("Reconnect", action: applyConnection)
                                 .buttonStyle(.borderedProminent)
                                 .tint(Palette.tintDeep)
-                                .disabled(host.isEmpty || code.count < 4)
+                                .disabled(host.isEmpty || (code.count < 4 && !config.isMoonraker))
                         }
                     } else {
                         SettingsRow("IP address") {
@@ -79,24 +79,13 @@ struct PrinterSettingsGroup: View {
                             }
                         }
                     }
-                    SettingsToggle("Camera", isOn: Binding(
-                        get: { config.cameraEnabled == true },
-                        set: { store.setCameraEnabled($0, for: config.serial) }))
-                    Text(cameraNote(for: config))
-                        .font(.system(size: 11.5)).foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if config.cameraEnabled == true && !store.cameraEnabled {
-                        HStack {
-                            Text("The camera is off for every printer in Settings.")
-                                .font(.system(size: 11.5)).foregroundStyle(Palette.paused)
-                            Spacer()
-                            Button("Open Settings") { MainWindow.show(.settings) }.controlSize(.small)
-                        }
-                    }
-                    ignoredCodes(config)
+                    if !config.isMoonraker { cameraSettings(config) }
+                    // The codes are Bambu Lab's; a U1 has the list only once something is in it.
+                    if !config.isMoonraker || config.ignoredIssues?.isEmpty == false { ignoredCodes(config) }
                     Divider()
                     HStack {
-                        Text("Bambu Bar follows the printer if its IP address changes.")
+                        Text(config.isMoonraker ? "Reserve this address for the printer in your router: Bambu Bar can't follow a Snapmaker to a new one."
+                                                : "Bambu Bar follows the printer if its IP address changes.")
                             .font(.system(size: 11.5)).foregroundStyle(.secondary)
                         Spacer()
                         Button("Forget Printer…", role: .destructive) { confirmForget = true }
@@ -115,6 +104,23 @@ struct PrinterSettingsGroup: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("Bambu Bar disconnects and removes the access code from your keychain. Print history stays.")
+        }
+    }
+
+    @ViewBuilder private func cameraSettings(_ config: PrinterConfig) -> some View {
+        SettingsToggle("Camera", isOn: Binding(
+            get: { config.cameraEnabled == true },
+            set: { store.setCameraEnabled($0, for: config.serial) }))
+        Text(cameraNote(for: config))
+            .font(.system(size: 11.5)).foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+        if config.cameraEnabled == true && !store.cameraEnabled {
+            HStack {
+                Text("The camera is off for every printer in Settings.")
+                    .font(.system(size: 11.5)).foregroundStyle(Palette.paused)
+                Spacer()
+                Button("Open Settings") { MainWindow.show(.settings) }.controlSize(.small)
+            }
         }
     }
 
@@ -209,7 +215,7 @@ struct PrinterSettingsGroup: View {
     }
 
     private func applyConnection() {
-        guard var config = store.config, !host.isEmpty, code.count >= 4 else { return }
+        guard var config = store.config, !host.isEmpty, code.count >= 4 || config.isMoonraker else { return }
         config.host = host.trimmingCharacters(in: .whitespaces)
         store.connect(to: config, accessCode: code)
         editingConnection = false
