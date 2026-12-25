@@ -44,12 +44,15 @@ struct PrinterModel: Equatable, Sendable {
 
     var buildVolumeText: String { "\(buildVolume.x) × \(buildVolume.y) × \(buildVolume.z) mm" }
 
-    /// The one printer here that isn't Bambu Lab's: it talks through Klipper's Moonraker instead of MQTT.
+    /// The Snapmaker U1, which talks through Klipper's Moonraker.
     var isMoonraker: Bool { code == Self.snapmakerU1.code }
+    /// The Anycubic Kobra X, reached through its maker's cloud.
+    var isAnycubic: Bool { code == Self.anycubicKobraX.code }
+    var isBambu: Bool { !isMoonraker && !isAnycubic }
     /// "Bambu Lab P2S", "Snapmaker U1".
-    var fullName: String { isMoonraker ? name : "Bambu Lab \(name)" }
+    var fullName: String { !isBambu ? name : "Bambu Lab \(name)" }
     /// Silent, Standard, Sport and Ludicrous are Bambu Lab's.
-    var hasSpeedProfiles: Bool { !isMoonraker }
+    var hasSpeedProfiles: Bool { isBambu }
 
     var nozzlesText: String {
         if isMoonraker { return String(localized: "Four toolheads, up to \(nozzleMax) °C") }
@@ -65,6 +68,7 @@ struct PrinterModel: Equatable, Sendable {
 
     var filamentSystemsText: String {
         if usesAMSLite { return "AMS Lite" }
+        if isAnycubic { return "ACE 2 Pro" }
         if isMoonraker { return String(localized: "One per toolhead", comment: "How the Snapmaker U1 takes filament") }
         switch code {
         case "N10": return "AMS 3H, AMS, AMS 2 Pro, AMS HT"
@@ -136,7 +140,13 @@ struct PrinterModel: Equatable, Sendable {
         code: "SNAPMAKER-U1", name: "Snapmaker U1", shape: .enclosed, serialPrefix: "U1-", isEnclosed: true, hasChamberSensor: true,
         chamberHeaterMax: nil, hasAuxFan: true, hasChamberFan: false, hasAMSHumidity: false, usesAMSLite: false,
         nozzleCount: 1, nozzleMax: 300, bedMax: 100, buildVolume: (270, 270, 270), hasLidar: false, hasLaserModule: false)
-    private static let known = all + [snapmakerU1]
+    /// Anycubic's four-spool printer, from its published specifications. Its "serial" is `KX-` and the printer's number
+    /// in the Anycubic account.
+    static let anycubicKobraX = PrinterModel(
+        code: "ANYCUBIC-KOBRA-X", name: "Anycubic Kobra X", shape: .bedSlinger, serialPrefix: "KX-", isEnclosed: false, hasChamberSensor: false,
+        chamberHeaterMax: nil, hasAuxFan: false, hasChamberFan: false, hasAMSHumidity: true, usesAMSLite: false,
+        nozzleCount: 1, nozzleMax: 300, bedMax: 100, buildVolume: (260, 260, 260), hasLidar: false, hasLaserModule: false)
+    private static let known = all + [snapmakerU1, anycubicKobraX]
 
     /// Other ids the same models report (older firmware, Pro and V2 variants; the V2 ids are each profile's
     /// `subseries` in Bambu Studio's resources/printers).

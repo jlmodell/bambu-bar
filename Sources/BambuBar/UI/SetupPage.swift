@@ -122,6 +122,7 @@ struct SetupPage: View {
                 }
             }
             SnapmakerSetup()
+            KobraSetup()
         }
         .onAppear {
             store.reloadSlicerPrinters()

@@ -54,6 +54,10 @@ final class PrinterSession: Identifiable {
             let moonraker = MoonrakerConnection()
             connection = moonraker
             moonraker.onStatus = { [weak self] status in self?.received(status, canceled: status.canceled) }
+        } else if config.isAnycubic {
+            let anycubic = AnycubicConnection()
+            connection = anycubic
+            anycubic.onStatus = { [weak self] status in self?.received(status, canceled: status.canceled) }
         } else {
             let mqtt = PrinterConnection()
             connection = mqtt
@@ -142,7 +146,7 @@ final class PrinterSession: Identifiable {
     var cameraAccessCode: String? { activeCode ?? accessCode }
     /// The camera appears (and may stream) only with both switches on: Settings → Camera, and this printer's on
     /// the Printer page settings. Off, nothing about it shows: not on the Printer page, in the panel or in the menus.
-    var showsCamera: Bool { !isDemo && !config.isMoonraker && PrinterStore.shared.cameraEnabled && config.cameraEnabled == true }
+    var showsCamera: Bool { !isDemo && config.isBambu && PrinterStore.shared.cameraEnabled && config.cameraEnabled == true }
 
     var linkSummary: String {
         switch phase {
@@ -150,6 +154,7 @@ final class PrinterSession: Identifiable {
         case .connecting: return String(localized: "Connecting…")
         case .online: return String(localized: "Connected")
         case .offline: return String(localized: "Offline")
+        case .unauthorized where config.isAnycubic: return String(localized: "Anycubic login expired")
         case .unauthorized: return config.isMoonraker ? String(localized: "API key needed") : String(localized: "Access code rejected")
         case .certificate: return String(localized: "Certificate not trusted")
         case .localNetworkDenied: return String(localized: "No local network access")
@@ -159,6 +164,8 @@ final class PrinterSession: Identifiable {
     var linkDetail: String? {
         switch phase {
         case .offline(let reason): return reason
+        case .unauthorized where config.isAnycubic:
+            return String(localized: "Sign in to Anycubic Slicer Next again, then get a new login token on the Printer page, under Settings → Login token → Change.")
         case .unauthorized where config.isMoonraker:
             return String(localized: "The printer asks for a Moonraker API key. Enter it on the Printer page, under Settings → IP address → Change.")
         case .unauthorized: return String(localized: "Check the access code on the printer's screen (Settings → Network) and enter it again.")

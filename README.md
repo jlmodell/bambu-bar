@@ -26,7 +26,7 @@ MIT-licensed open source — anyone can [build from source](#building-from-sourc
 
 The printer is in another room, and the slicer is a big app to keep open just to see how long is left. Bambu Bar keeps the answer in the menu bar: **64% · 1h 02m**. Click it and a panel shows the job, the stage, temperatures, the spool in use and how much filament is left, with pause, stop, light and speed controls right there.
 
-It talks to the printer directly over your network, the same way Bambu Studio does in LAN mode, so it works with the printer still bound to your Bambu account and nothing goes through a cloud.
+It talks to the printer directly over your network, the same way Bambu Studio does in LAN mode, so it works with the printer still bound to your Bambu account and nothing goes through a cloud. (A Kobra X is the exception: it's reached through Anycubic's cloud.)
 
 ## Features
 
@@ -126,6 +126,18 @@ The first 14 models are verified on hardware; the H3C is supported from a real r
 The macOS app also watches a **Snapmaker U1** over your network, beside your Bambu Lab printers: progress, layers, time left, the active toolhead's temperature, bed and chamber temperatures, fans, the filament in each of the four toolheads, faults, notifications and widgets, with pause, resume, stop and the chamber light. On the setup page open **Add a Snapmaker U1** and type its IP address. There's no access code; an API key is needed only if you set Moonraker up to ask for one.
 
 The U1 runs Klipper, and Bambu Bar asks its Moonraker (port 7125, or 80 through the web interface) every 2 seconds while printing and every 5 otherwise. Reserve its address in your router, because Bambu Bar can't follow it to a new one. Its camera, speed control and own 3D model aren't supported, and neither are the Windows and Linux apps. The support is written from Snapmaker's published [Klipper](https://github.com/Snapmaker/u1-klipper) and [Moonraker](https://github.com/Snapmaker/u1-moonraker) sources and tested against a simulated printer.
+
+### Anycubic Kobra X (macOS)
+
+A **Kobra X** is reached through your Anycubic account, so LAN mode stays off. It shows progress, layers, time left, temperatures, and the spools on the printer and in an ACE, and can pause, resume and stop a print.
+
+1. Sign in to Anycubic Slicer Next on this Mac, quit it, and open it once more, which makes it note its login in its log.
+2. On the setup page open **Add an Anycubic Kobra X** and click **Find in Anycubic Slicer**. You can also paste a token.
+3. Click **Connect**.
+
+The token is kept in your Keychain and sent only to Anycubic. It lasts about 90 days; when it runs out, sign in to the slicer again and get a new one on the Printer page. Treat it like a password.
+
+Anycubic doesn't document this service, so it can stop working when they change it. Values are up to a minute old. The light, camera, speed and own 3D model aren't supported, and neither are the Windows and Linux apps. The support is written from what the Home Assistant community published ([hass-anycubic_cloud](https://github.com/WaresWichall/hass-anycubic_cloud), [its maintained version](https://github.com/ljschmitt/hass-anycubic_cloud_v3)) and tested against a simulated service.
 
 A sanitised A1 report is in `shared/scripts/emulator/a1-sample.json`.
 

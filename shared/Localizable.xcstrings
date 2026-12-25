@@ -89870,6 +89870,58 @@
     },
     "Klipper has stopped on the printer.": {
       "shouldTranslate": false
+    },
+    "Spools": {
+      "comment": "The four spools on an Anycubic Kobra X",
+      "shouldTranslate": false
+    },
+    "Anycubic didn't accept the login token. It may have expired.": {
+      "shouldTranslate": false
+    },
+    "Anycubic's cloud returned an error.": {
+      "shouldTranslate": false
+    },
+    "Anycubic's cloud answered: %@": {
+      "shouldTranslate": false
+    },
+    "Anycubic's cloud can't be reached.": {
+      "shouldTranslate": false
+    },
+    "Anycubic's cloud says the printer is offline.": {
+      "shouldTranslate": false
+    },
+    "This printer has to be added again.": {
+      "shouldTranslate": false
+    },
+    "Anycubic login expired": {
+      "shouldTranslate": false
+    },
+    "Sign in to Anycubic Slicer Next again, then get a new login token on the Printer page, under Settings → Login token → Change.": {
+      "shouldTranslate": false
+    },
+    "Login token": {
+      "shouldTranslate": false
+    },
+    "Bambu Bar asks Anycubic's cloud about this printer once a minute.": {
+      "shouldTranslate": false
+    },
+    "Add an Anycubic Kobra X": {
+      "shouldTranslate": false
+    },
+    "Bambu Bar reaches a Kobra X through your Anycubic account, with the login Anycubic Slicer Next keeps on this Mac. LAN mode stays off. Sign in to the slicer, quit it, open it once more, then find the token here.": {
+      "shouldTranslate": false
+    },
+    "Add %@": {
+      "shouldTranslate": false
+    },
+    "There's no Kobra X on this Anycubic account.": {
+      "shouldTranslate": false
+    },
+    "Find in Anycubic Slicer": {
+      "shouldTranslate": false
+    },
+    "No login in the slicer's logs. Sign in there, quit it and open it again.": {
+      "shouldTranslate": false
     }
   },
   "version": "1.0"

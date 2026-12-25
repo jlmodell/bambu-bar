@@ -178,6 +178,8 @@ targets:
       - path: Sources/BambuBar/Printer/MoonrakerClient.swift
       - path: Sources/BambuBar/Printer/MoonrakerConnection.swift
       - path: Sources/BambuBar/Printer/MoonrakerReport.swift
+      - path: Sources/BambuBar/Printer/AnycubicCloud.swift
+      - path: Sources/BambuBar/Printer/AnycubicConnection.swift
       - path: Sources/BambuBar/Printer/MQTTClient.swift
       - path: Sources/BambuBar/Printer/BambuTrust.swift
     dependencies:

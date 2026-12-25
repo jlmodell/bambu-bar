@@ -160,7 +160,7 @@ struct SpoolCard: View {
         var lines = [[spool.brand, spool.displayName].compactMap { $0 }.joined(separator: " "),
                      [spool.colorName, "#" + String(spool.color.prefix(6))].compactMap { $0 }.joined(separator: " · ")]
         if let range = spool.nozzleRange { lines.append(String(localized: "Prints at \(range.lowerBound)–\(range.upperBound) °C")) }
-        if spool.remain == nil, !spool.isToolhead {
+        if spool.remain == nil, !spool.isOtherMaker {
             lines.append(spool.isExternal ? String(localized: "The external holder can’t weigh the spool.")
                          : String(localized: "Only Bambu Lab spools with an RFID tag report what’s left."))
         }

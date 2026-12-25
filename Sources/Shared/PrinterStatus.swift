@@ -108,9 +108,12 @@ struct Spool: Codable, Equatable, Identifiable, Sendable {
     static let ams3pBase = 1056
     /// The Snapmaker U1's toolheads, each with a filament of its own: 2048 + toolhead.
     static let toolheadBase = 2048
+    /// An Anycubic Kobra X's spools: 3072 + 8 × unit + slot, unit 0 being the four on the printer.
+    static let anycubicBase = 3072
 
     var isExternal: Bool { id == Self.externalID }
-    var isToolhead: Bool { id >= Self.toolheadBase }
+    /// On a printer that isn't Bambu Lab's.
+    var isOtherMaker: Bool { id >= Self.toolheadBase }
     var remainText: String {
         if !isLoaded { return String(localized: "Empty", comment: "Filament slot") }
         if let remain { return "\(remain)%" }
@@ -169,8 +172,12 @@ struct Spool: Codable, Equatable, Identifiable, Sendable {
 enum AMSKind: String, Codable, Sendable {
     /// `ams3h`: the H3C's 9-slot AMS, wired to its hotend rack (Bambu Studio's ZMULTI_A). `ams3p`: the P3C's
     /// 7-slot AMS, wired to its SwapTek tool rack (ZMULTI_B).
-    /// `toolheads`: not an AMS but the Snapmaker U1's four toolheads.
-    case ams, lite, pro2, ht, ams3h, ams3p, toolheads
+    /// Not AMS units: `toolheads`, the Snapmaker U1's four; `rack`, the four spools on a Kobra X, and `ace`, the
+    /// Anycubic ACE beside it.
+    case ams, lite, pro2, ht, ams3h, ams3p, toolheads, rack, ace
+
+    /// A unit that stands on top of the printer in the drawing.
+    var isAMS: Bool { self != .toolheads && self != .rack && self != .ace }
 
     init(from decoder: Decoder) throws {
         let raw = try decoder.singleValueContainer().decode(String.self)
@@ -190,6 +197,8 @@ enum AMSKind: String, Codable, Sendable {
         case .ams3h: return "AMS 3H"
         case .ams3p: return "AMS 3P"
         case .toolheads: return String(localized: "Toolheads", comment: "The Snapmaker U1's four toolheads, each with its own filament")
+        case .rack: return String(localized: "Spools", comment: "The four spools on an Anycubic Kobra X")
+        case .ace: return "ACE"
         }
     }
 }
@@ -207,7 +216,8 @@ struct AMSUnit: Codable, Equatable, Identifiable, Sendable {
 
     /// "AMS A", "AMS 2 Pro B"…
     var title: String {
-        if kind == .ams3h || kind == .ams3p || kind == .toolheads { return kind.title }
+        if kind == .ams3h || kind == .ams3p || kind == .toolheads || kind == .rack { return kind.title }
+        if kind == .ace { return id > 1 ? "ACE \(id)" : "ACE" }
         if id >= 128 { return "\(kind.title) \(id - 127)" }
         return "\(kind.title) \(String(UnicodeScalar(UInt8(65 + min(id, 25)))))"
     }

@@ -885,7 +885,7 @@ final class PrinterStore {
 
     var onboardingCapabilities: OnboardingCapabilities? {
         guard isConfigured else { return nil }
-        let supportsCamera = !isDemo && Self.emulatorSettings == nil && current?.config.isMoonraker != true
+        let supportsCamera = !isDemo && Self.emulatorSettings == nil && current?.config.isBambu != false
         return OnboardingCapabilities(supportsCamera: supportsCamera, hasMultiplePrinters: hasMultiplePrinters)
     }
 

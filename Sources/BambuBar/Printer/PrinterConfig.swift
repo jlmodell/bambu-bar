@@ -50,7 +50,12 @@ struct PrinterConfig: Codable, Equatable {
     /// A Snapmaker U1, reached through Moonraker: no access code needed, no announcements, no camera here.
     var isMoonraker: Bool { model?.isMoonraker == true }
     /// The serial as the printer has it.
-    var displaySerial: String { isMoonraker ? String(serial.dropFirst(PrinterModel.snapmakerU1.serialPrefix.count)) : serial }
+    var displaySerial: String { isBambu ? serial : String(serial.dropFirst(model?.serialPrefix.count ?? 0)) }
+    /// An Anycubic Kobra X, reached through its account with a login token in place of the access code.
+    var isAnycubic: Bool { model?.isAnycubic == true }
+    var isBambu: Bool { model?.isBambu != false }
+    /// The printer's number in the Anycubic account.
+    var anycubicID: Int? { isAnycubic ? Int(displaySerial) : nil }
 
     /// Bambu Lab printers listen on 8883, Moonraker on 7125; `host:port` reaches a mock printer (scripts/fleet).
     var endpoint: (host: String, port: UInt16) {

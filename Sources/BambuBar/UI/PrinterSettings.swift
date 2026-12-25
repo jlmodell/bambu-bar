@@ -51,14 +51,17 @@ struct PrinterSettingsGroup: View {
                         }
                     }
                     if editingConnection {
-                        SettingsRow("IP address") {
-                            TextField("IP address", text: $host).textFieldStyle(.roundedBorder).frame(width: 220)
+                        if !config.isAnycubic {
+                            SettingsRow("IP address") {
+                                TextField("IP address", text: $host).textFieldStyle(.roundedBorder).frame(width: 220)
+                            }
                         }
-                        SettingsRow(config.isMoonraker ? "API key (optional)" : "Access code") {
-                            SecureField(config.isMoonraker ? "API key (optional)" : "Access code", text: $code).textFieldStyle(.roundedBorder).frame(width: 220)
+                        SettingsRow(codeTitle(config)) {
+                            SecureField(codeTitle(config), text: $code).textFieldStyle(.roundedBorder).frame(width: 220)
                                 .onSubmit(applyConnection)
                         }
                         HStack {
+                            if config.isAnycubic { AnycubicTokenButton(token: $code) }
                             Spacer()
                             Button("Cancel") { editingConnection = false }
                             Button("Reconnect", action: applyConnection)
@@ -67,7 +70,7 @@ struct PrinterSettingsGroup: View {
                                 .disabled(host.isEmpty || (code.count < 4 && !config.isMoonraker))
                         }
                     } else {
-                        SettingsRow("IP address") {
+                        SettingsRow(config.isAnycubic ? "Login token" : "IP address") {
                             HStack(spacing: 10) {
                                 Text(config.host).foregroundStyle(.secondary).textSelection(.enabled)
                                 Button("Change…") {
@@ -79,13 +82,12 @@ struct PrinterSettingsGroup: View {
                             }
                         }
                     }
-                    if !config.isMoonraker { cameraSettings(config) }
-                    // The codes are Bambu Lab's; a U1 has the list only once something is in it.
-                    if !config.isMoonraker || config.ignoredIssues?.isEmpty == false { ignoredCodes(config) }
+                    if config.isBambu { cameraSettings(config) }
+                    // The codes are Bambu Lab's; other printers have the list only once something is in it.
+                    if config.isBambu || config.ignoredIssues?.isEmpty == false { ignoredCodes(config) }
                     Divider()
                     HStack {
-                        Text(config.isMoonraker ? "Reserve this address for the printer in your router: Bambu Bar can't follow a Snapmaker to a new one."
-                                                : "Bambu Bar follows the printer if its IP address changes.")
+                        Text(addressNote(config))
                             .font(.system(size: 11.5)).foregroundStyle(.secondary)
                         Spacer()
                         Button("Forget Printer…", role: .destructive) { confirmForget = true }
@@ -214,10 +216,21 @@ struct PrinterSettingsGroup: View {
         }
     }
 
+    private func codeTitle(_ config: PrinterConfig) -> LocalizedStringKey {
+        if config.isAnycubic { return "Login token" }
+        return config.isMoonraker ? "API key (optional)" : "Access code"
+    }
+
+    private func addressNote(_ config: PrinterConfig) -> LocalizedStringKey {
+        if config.isAnycubic { return "Bambu Bar asks Anycubic's cloud about this printer once a minute." }
+        if config.isMoonraker { return "Reserve this address for the printer in your router: Bambu Bar can't follow a Snapmaker to a new one." }
+        return "Bambu Bar follows the printer if its IP address changes."
+    }
+
     private func applyConnection() {
         guard var config = store.config, !host.isEmpty, code.count >= 4 || config.isMoonraker else { return }
         config.host = host.trimmingCharacters(in: .whitespaces)
-        store.connect(to: config, accessCode: code)
+        store.connect(to: config, accessCode: code.trimmingCharacters(in: .whitespacesAndNewlines))
         editingConnection = false
     }
 
