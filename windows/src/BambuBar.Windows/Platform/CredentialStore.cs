@@ -45,6 +45,8 @@ public sealed partial class CredentialStore : ISecretStore
             {
                 System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(refused);
             }
+            // An older code left in Credential Manager would be read before this one.
+            CredDelete(Target(serial), CredTypeGeneric, 0);
             return;
         }
         // Saved where it belongs: drop a copy kept while Credential Manager was full.

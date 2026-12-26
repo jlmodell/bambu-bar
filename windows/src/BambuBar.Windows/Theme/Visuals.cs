@@ -372,7 +372,8 @@ public static class ArtImage
     public static PrinterArt.Scene Scene(PrinterStatus? status, string? model, bool lightOn, bool dimmed, string? lastFilament = null)
     {
         var active = status?.ActiveSpool;
-        var unit = status?.Ams.FirstOrDefault();
+        // The U1 and the Kobra X carry their spools themselves, not in a unit on top.
+        var unit = status?.Ams.FirstOrDefault() is { } first && first.Kind.IsAms() ? first : null;
         var filament = active?.Color;
         // After a print the part stays on the plate in the colour it was printed in.
         if (filament is null && status is not null && !status.State.IsActive()) filament = lastFilament;

@@ -121,23 +121,23 @@ The first 14 models are verified on hardware; the H3C is supported from a real r
 | **H3C** | RTSPS (LAN Only Liveview) | Heated chamber; nine-tool rack (shows the mounted nozzle); the built-in AMS 3H with nine slots and per-zone humidity. Its own render with the AMS 3H hood. |
 | **P3C** | RTSPS (LAN Only Liveview) | Chamber temperature, four fans (including left aux); seven-tool SwapTek rack; built-in AMS 3P with seven slots and optional HT drying module. Its own render with the AMS 3P hood. |
 
-### Snapmaker U1 (macOS)
+### Snapmaker U1 (macOS and Windows)
 
-The macOS app also watches a **Snapmaker U1** over your network, beside your Bambu Lab printers: progress, layers, time left, the active toolhead's temperature, bed and chamber temperatures, fans, the filament in each of the four toolheads, faults, notifications and widgets, with pause, resume, stop and the chamber light. On the setup page open **Add a Snapmaker U1** and type its IP address. There's no access code; an API key is needed only if you set Moonraker up to ask for one.
+The macOS and Windows apps also watch a **Snapmaker U1** over your network, beside your Bambu Lab printers: progress, layers, time left, the active toolhead's temperature, bed and chamber temperatures, fans, the filament in each of the four toolheads, faults, notifications and widgets, with pause, resume, stop and the chamber light. On the setup page open **Add a Snapmaker U1** and type its IP address. There's no access code; an API key is needed only if you set Moonraker up to ask for one.
 
-The U1 runs Klipper, and Bambu Bar asks its Moonraker (port 7125, or 80 through the web interface) every 2 seconds while printing and every 5 otherwise. Reserve its address in your router, because Bambu Bar can't follow it to a new one. Its camera, speed control and own 3D model aren't supported, and neither are the Windows and Linux apps. The support is written from Snapmaker's published [Klipper](https://github.com/Snapmaker/u1-klipper) and [Moonraker](https://github.com/Snapmaker/u1-moonraker) sources and tested against a simulated printer.
+The U1 runs Klipper, and Bambu Bar asks its Moonraker (port 7125, or 80 through the web interface) every 2 seconds while printing and every 5 otherwise. Reserve its address in your router, because Bambu Bar can't follow it to a new one. Its camera, speed control and own 3D model aren't supported, and neither is the Linux app. The support is written from Snapmaker's published [Klipper](https://github.com/Snapmaker/u1-klipper) and [Moonraker](https://github.com/Snapmaker/u1-moonraker) sources and tested against a simulated printer.
 
-### Anycubic Kobra X (macOS)
+### Anycubic Kobra X (macOS and Windows)
 
 A **Kobra X** is reached through your Anycubic account, so LAN mode stays off. It shows progress, layers, time left, temperatures, and the spools on the printer and in an ACE, and can pause, resume and stop a print.
 
-1. Sign in to Anycubic Slicer Next on this Mac, quit it, and open it once more, which makes it note its login in its log.
-2. On the setup page open **Add an Anycubic Kobra X** and click **Find in Anycubic Slicer**. You can also paste a token.
-3. Click **Connect**.
+1. Sign in to Anycubic Slicer Next on this computer, quit it, and open it once more, which makes it note its login in its log.
+2. On the setup page open **Add an Anycubic Kobra X** and click **Find in Anycubic Slicer** (on Windows **Get It from Anycubic Slicer Next**). You can also paste a token.
+3. Click **Connect** (on Windows **Find My Kobra X**).
 
-The token is kept in your Keychain and sent only to Anycubic. It lasts about 90 days; when it runs out, sign in to the slicer again and get a new one on the Printer page. Treat it like a password.
+The token is kept in your Keychain (on Windows in Credential Manager, or encrypted for your Windows user when it's too long for that) and sent only to Anycubic. It lasts about 90 days; when it runs out, sign in to the slicer again and get a new one on the Printer page. Treat it like a password.
 
-Anycubic doesn't document this service, so it can stop working when they change it. Values are up to a minute old. The light, camera, speed and own 3D model aren't supported, and neither are the Windows and Linux apps. The support is written from what the Home Assistant community published ([hass-anycubic_cloud](https://github.com/WaresWichall/hass-anycubic_cloud), [its maintained version](https://github.com/ljschmitt/hass-anycubic_cloud_v3)) and tested against a simulated service.
+Anycubic doesn't document this service, so it can stop working when they change it. Values are up to a minute old. The light, camera, speed and own 3D model aren't supported, and neither is the Linux app. The support is written from what the Home Assistant community published ([hass-anycubic_cloud](https://github.com/WaresWichall/hass-anycubic_cloud), [its maintained version](https://github.com/ljschmitt/hass-anycubic_cloud_v3)) and tested against a simulated service.
 
 A sanitised A1 report is in `shared/scripts/emulator/a1-sample.json`.
 

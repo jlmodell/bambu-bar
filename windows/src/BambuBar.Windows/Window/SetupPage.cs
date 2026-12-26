@@ -109,6 +109,8 @@ internal sealed class SetupPage(WindowContext ctx, DiscoveredPrinter? candidate)
         row.Children.Add(Ui.At(_status.Host, 1));
         page.Children.Add(row);
 
+        page.Children.Add(new Stack { Spacing = 8, Children = { OtherPrinters.Snapmaker(Ctx, Add), OtherPrinters.KobraX(Ctx, Add) } });
+
         if (candidate is not null) Pick(candidate);
         return page;
     }
@@ -385,7 +387,7 @@ internal sealed class SetupPage(WindowContext ctx, DiscoveredPrinter? candidate)
         Refresh();
     }
 
-    private static TextField Field(string name, string placeholder)
+    internal static TextField Field(string name, string placeholder)
     {
         var field = new TextField(name, width: 280);
         Placeholder(field, placeholder);
@@ -393,7 +395,7 @@ internal sealed class SetupPage(WindowContext ctx, DiscoveredPrinter? candidate)
     }
 
     /// <summary>Grey text in an empty field (WPF's text boxes have none).</summary>
-    private static void Placeholder(TextField field, string text)
+    internal static void Placeholder(TextField field, string text)
     {
         if (field.Child is not Grid grid) return;
         var hint = Ui.Text(text, 14, null, ThemeKeys.TextTertiary);
@@ -405,7 +407,7 @@ internal sealed class SetupPage(WindowContext ctx, DiscoveredPrinter? candidate)
         Update();
     }
 
-    private static Grid Labeled(string title, FrameworkElement field)
+    internal static Grid Labeled(string title, FrameworkElement field)
     {
         var grid = Ui.Columns("130", "Auto", "*");
         grid.Children.Add(Ui.At(Ui.Text(title, WRamp.Detail, null, ThemeKeys.TextSecondary), 0));
@@ -720,6 +722,16 @@ internal sealed class SetupPage(WindowContext ctx, DiscoveredPrinter? candidate)
         };
         var first = !Adding;
         Store.Connect(config, Code, _alternatives);
+        if (first) TurnOnSignIn();
+        Ctx.Show(AppPage.Printer);
+    }
+
+    /// <summary>Adds a printer that isn't Bambu Lab's (<see cref="OtherPrinters"/>).</summary>
+    private void Add(PrinterConfig config, string code)
+    {
+        if (_disposed) return;
+        var first = !Adding;
+        Store.Connect(config, code);
         if (first) TurnOnSignIn();
         Ctx.Show(AppPage.Printer);
     }

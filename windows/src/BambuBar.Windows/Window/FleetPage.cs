@@ -113,7 +113,8 @@ internal sealed class FleetPage(WindowContext ctx) : Page(ctx)
             }
             var detail = PanelText.FleetDetail(session);
             _detail.Text = detail;
-            _machine.Text = Loc.F("Bambu Lab %@ · %@", session.Config.ModelName, session.Config.Host);
+            _machine.Text = session.Config.IsBambu ? Loc.F("Bambu Lab %@ · %@", session.Config.ModelName, session.Config.Host)
+                : $"{session.Config.FullModelName} · {session.Config.Host}";
             var showsProgress = online && (s!.State.IsActive() || s.State == JobState.Finished);
             // Kept at the same height without a job, so the cards line up.
             _progress.Opacity = showsProgress ? 1 : 0;

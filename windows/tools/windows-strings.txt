@@ -4,3 +4,16 @@
 Downloading…
 The license could not be saved in Windows Credential Manager. Try again, or restart Windows if it keeps failing.
 Widget background transparency
+API key
+Add Snapmaker U1
+Anycubic doesn't publish this service for other apps and could change or block it.
+Asking Anycubic…
+Enter the printer's IP address.
+Find My Kobra X
+Found. The token is filled in.
+Get It from Anycubic Slicer Next
+Get or paste the login token first.
+No login found. Sign in to Anycubic Slicer Next on this PC, quit it and open it once more, then try again.
+No new Kobra X in this Anycubic account.
+The address is on the printer's screen, in its network settings. Bambu Bar talks to it directly over your network. Leave the API key empty unless you turned on logins in Moonraker.
+Works through your Anycubic account, so the printer stays out of LAN mode. First sign in to **Anycubic Slicer Next** on this PC, quit it and open it once more, so it notes the login. The token gives access to your Anycubic account: it's kept encrypted for your Windows user and only sent to Anycubic. It lasts about three months.

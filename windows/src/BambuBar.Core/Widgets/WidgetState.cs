@@ -286,7 +286,7 @@ public sealed class WidgetStateWriter(string folder, Func<bool>? motion = null) 
                 State = state,
                 Progress = status?.ProjectedProgress(now) ?? 0,
                 Filament = active?.Color,
-                Spools = (unit?.Spools ?? []).Select(sp => sp.IsLoaded ? sp.Color : null).ToList(),
+                Spools = (unit?.Kind.IsAms() == true ? unit.Spools : []).Select(sp => sp.IsLoaded ? sp.Color : null).ToList(),
                 LightOn = status?.ChamberLightOn ?? false,
                 ContactShadow = false,
                 Dimmed = status is null,

@@ -113,7 +113,7 @@ public static class Snapshot
     /// setup on one of them; <c>Widgets</c> gives the page a widget host in a temporary folder with two placed widgets;
     /// <c>Activity</c> logs what a demo doesn't on its own (commands and the camera, with each outcome's badge).</summary>
     private sealed record WindowScene(string Name, string[] Args, AppPage Page, bool AddPrinter = false, bool Slicer = false,
-        string? Candidate = null, bool Widgets = false, bool Activity = false);
+        string? Candidate = null, bool Widgets = false, bool Activity = false, PrinterModel? Other = null, bool OtherForms = false);
 
     /// <summary>The printers in the settings file the setup scenes import (a P2S, an X1C and an A1).</summary>
     private static readonly (string Serial, string Host, string Code)[] SlicerPrinters =
@@ -134,6 +134,10 @@ public static class Snapshot
         new("setup-slicer", ["--demo", "unconfigured"], AppPage.Printer, Slicer: true),
         new("setup-picked", ["--demo", "unconfigured"], AppPage.Printer, Slicer: true, Candidate: SlicerPrinters[0].Serial),
         new("add-printer", ["--demo", "printing", "--fleet"], AppPage.Printer, AddPrinter: true),
+        new("setup-other", ["--demo", "unconfigured"], AppPage.Printer, OtherForms: true),
+        new("printer-u1", ["--demo", "printing"], AppPage.Printer, Other: PrinterModel.SnapmakerU1),
+        new("printer-kobra", ["--demo", "printing"], AppPage.Printer, Other: PrinterModel.AnycubicKobraX),
+        new("filament-kobra", ["--demo", "printing"], AppPage.Filament, Other: PrinterModel.AnycubicKobraX),
         new("widgets-single", ["--demo", "paused"], AppPage.Widgets, Widgets: true),
         // One printer: the events (below the fold with the fleet's capabilities), without the printer's name on each.
         new("activity-single", ["--demo", "paused"], AppPage.Activity, Activity: true),
@@ -202,6 +206,40 @@ public static class Snapshot
         new("purple", AppearanceStyle.Windows, AccentChoice.Purple),
     ];
 
+    private static IEnumerable<T> Below<T>(DependencyObject parent) where T : DependencyObject
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is T match) yield return match;
+            foreach (var deeper in Below<T>(child)) yield return deeper;
+        }
+    }
+
+    /// <summary>Turns the demo's printer into a Snapmaker U1 or a Kobra X in the middle of a print.</summary>
+    private static void ShowOther(PrinterStore store, PrinterModel model)
+    {
+        if (store.Current is not { } session) return;
+        var u1 = model.IsMoonraker;
+        session.Config = session.Config with { Serial = model.SerialPrefix + "123456", ModelCode = model.Code, Name = model.Name, Host = u1 ? "192.168.1.60" : "Anycubic Cloud" };
+        string[] colors = ["E4002BFF", "00AE42FF", "FFFFFFFF", "0A2CA5FF"];
+        var first = u1 ? Spool.ToolheadBase : Spool.AnycubicBase;
+        session.ShowStatus(new PrinterStatus
+        {
+            State = JobState.Printing, StageId = null, JobName = "Benchy", Progress = 41, RemainingMinutes = 52, Layer = 98, TotalLayers = 240,
+            Nozzle = new(219.6, 220), Bed = new(60, 60), Chamber = u1 ? 34 : null, PartFan = 80, AuxFan = u1 ? 35 : null, ChamberLightOn = u1 ? true : null,
+            NozzleDiameter = 0.4, Firmware = "1.2.0", ActiveSpoolId = first + 1,
+            Ams =
+            [
+                new AmsUnit
+                {
+                    Kind = u1 ? AmsKind.Toolheads : AmsKind.Rack,
+                    Spools = colors.Select((color, i) => new Spool { Id = first + i, Slot = i, Material = "PLA", Name = "PLA", Color = color, Colors = [color], IsLoaded = i != 3 }).ToList(),
+                },
+            ],
+        });
+    }
+
     private static BitmapSource RenderWindow(WindowScene scene, ThemeVariant variant)
     {
         var settings = new AppSettings(null);
@@ -244,6 +282,7 @@ public static class Snapshot
             else if (scene.AddPrinter) view.AddPrinter(null);
             else view.Show(scene.Page);
             Pump(TimeSpan.FromMilliseconds(200), () => false);
+            if (scene.Other is { } other) ShowOther(store, other);
             view.Refresh();
             const double width = 1100, height = 720;
             view.Measure(new Size(width, height));
@@ -252,6 +291,16 @@ public static class Snapshot
             // A second pass: pages that lay out by their width (the Tray page) settle after the first.
             Pump(TimeSpan.FromMilliseconds(100), () => false);
             view.UpdateLayout();
+            if (scene.OtherForms)
+            {
+                // The two expanders at the bottom of the page, open.
+                foreach (var header in Below<ChromeButton>(view).Where(b => b.Expanded == false && System.Windows.Automation.AutomationProperties.GetName(b).StartsWith("Add a", StringComparison.Ordinal)).ToList())
+                    header.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                view.UpdateLayout();
+                foreach (var scroll in Below<System.Windows.Controls.ScrollViewer>(view).ToList()) scroll.ScrollToEnd();
+                Pump(TimeSpan.FromMilliseconds(100), () => false);
+                view.UpdateLayout();
+            }
             var bitmap = new RenderTargetBitmap((int)width, (int)height, 96, 96, PixelFormats.Pbgra32);
             bitmap.Render(view);
             bitmap.Freeze();
@@ -329,6 +378,8 @@ public static class Snapshot
         new("finished", ["--demo", "finished"]),
         new("failed", ["--demo", "failed"]),
         new("idle", ["--demo", "idle"]),
+        new("snapmaker", ["--demo", "printing"], Setup: (store, _, _) => ShowOther(store, PrinterModel.SnapmakerU1)),
+        new("kobra", ["--demo", "printing"], Setup: (store, _, _) => ShowOther(store, PrinterModel.AnycubicKobraX)),
         new("offline", ["--demo", "offline"]),
         new("unconfigured", ["--demo", "unconfigured"]),
         new("fleet", ["--demo", "printing", "--fleet"], ShowsAll: false),

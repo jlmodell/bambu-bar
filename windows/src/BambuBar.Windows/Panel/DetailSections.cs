@@ -598,7 +598,7 @@ internal sealed class ControlsSection : PanelSection
         var session = Store.Current!;
         var s = session.Status!;
         var locked = s.ControlsLocked;
-        var key = $"{s.State}|{locked}|{session.Speed}";
+        var key = $"{s.State}|{locked}|{session.Speed}|{session.Config.IsBambu}";
         if (key == _key) return;
         _key = key;
         var lockedHelp = locked ? Loc.T("The printer accepts this only in LAN Only mode with Developer Mode on (Settings → Network on its screen).") : null;
@@ -616,6 +616,10 @@ internal sealed class ControlsSection : PanelSection
         AutomationProperties.SetName(_stop, Loc.T("Stop"));
         Ui.Tip(_stop, lockedHelp ?? Loc.T("Stop the print"));
 
+        // Bambu Lab's speed profiles mean nothing to other printers.
+        _speed.Visibility = session.Config.IsBambu ? Visibility.Visible : Visibility.Collapsed;
+        _root.ColumnDefinitions[3].Width = new GridLength(session.Config.IsBambu ? 8 : 0);
+        _root.ColumnDefinitions[4].Width = new GridLength(session.Config.IsBambu ? 44 : 0);
         _speed.Content = Icons.Speed(session.Speed, 16, Ctx.Brush(ThemeKeys.TextPrimary));
         Ui.Tip(_speed, Loc.F("Print speed: %@", session.Speed.Title()));
         AutomationProperties.SetItemStatus(_speed, session.Speed.Title());

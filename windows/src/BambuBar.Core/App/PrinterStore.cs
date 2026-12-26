@@ -100,6 +100,13 @@ public sealed class PrinterStore : Observable, IDisposable
         catch (Exception e) when (IsStorageFailure(e)) { SaveFailed?.Invoke(e); }
     }
 
+    /// <summary>A U1 set up without an API key: an old one mustn't come back.</summary>
+    private void ForgetAccessCode(string serial)
+    {
+        try { Secrets.RemoveAccessCode(serial); }
+        catch (Exception e) when (IsStorageFailure(e)) { SaveFailed?.Invoke(e); }
+    }
+
     private static bool IsStorageFailure(Exception e) =>
         e is System.ComponentModel.Win32Exception or IOException or UnauthorizedAccessException or InvalidOperationException
             or System.Security.SecurityException;
@@ -268,7 +275,7 @@ public sealed class PrinterStore : Observable, IDisposable
         _holdsWidgetSnapshot = true;
         foreach (var session in LoadConfigs().Select(Add).ToList())
         {
-            if (Secrets.AccessCode(session.Config.Serial) is { } code) session.Start(code, insecure: _insecureTls);
+            if (session.SavedCode is { } code) session.Start(code, insecure: _insecureTls);
         }
         _history = _services.History.Load();
         Changed(nameof(History));
@@ -416,7 +423,8 @@ public sealed class PrinterStore : Observable, IDisposable
     public void Connect(PrinterConfig config, string accessCode, IEnumerable<string>? alternatives = null)
     {
         var code = accessCode.Trim();
-        if (!IsDemo) SaveAccessCode(code, config.Serial);
+        if (!IsDemo && code.Length > 0) SaveAccessCode(code, config.Serial);
+        else if (!IsDemo) ForgetAccessCode(config.Serial);
         PrinterSession session;
         if (Session(config.Serial) is { } existing)
         {

@@ -11,7 +11,7 @@ namespace BambuBar.Core.Protocol;
 /// one <see cref="SynchronizationContext"/>: the one it's created on (the UI thread), or a serial thread of its own.
 /// Call its methods from that context. A port of the Mac's PrinterConnection.swift.
 /// </summary>
-public sealed class PrinterConnection : IDisposable
+public sealed class PrinterConnection : IPrinterLink
 {
     public abstract record Phase
     {

@@ -115,12 +115,24 @@ public sealed record PrinterModel
 
     public string BuildVolumeText => $"{BuildVolume.X} × {BuildVolume.Y} × {BuildVolume.Z} mm";
 
+    /// <summary>The Snapmaker U1, which talks through Klipper's Moonraker.</summary>
+    public bool IsMoonraker => Code == SnapmakerU1.Code;
+    /// <summary>The Anycubic Kobra X, reached through its maker's cloud.</summary>
+    public bool IsAnycubic => Code == AnycubicKobraX.Code;
+    public bool IsBambu => !IsMoonraker && !IsAnycubic;
+    /// <summary>"Bambu Lab P2S", "Snapmaker U1".</summary>
+    public string FullName => IsBambu ? Loc.F("Bambu Lab %@", Name) : Name;
+
+    public string NozzlesText => IsMoonraker ? Loc.F("Four toolheads, up to %lld °C", NozzleMax)
+        : NozzleCount == 2 ? Loc.F("Two, up to %lld °C", NozzleMax) : Loc.F("One, up to %lld °C", NozzleMax);
+
     public string ChamberText =>
-        ChamberHeaterMax is { } max ? Loc.F("Heated, up to %lld °C", max)
+        IsMoonraker ? Loc.T("Temperature sensor, optional top cover")
+        : ChamberHeaterMax is { } max ? Loc.F("Heated, up to %lld °C", max)
         : HasChamberSensor ? Loc.T("Enclosed, with temperature sensor")
         : IsEnclosed ? Loc.T("Enclosed") : Loc.T("Open frame");
 
-    public string FilamentSystemsText => UsesAmsLite ? "AMS Lite" : Code switch
+    public string FilamentSystemsText => UsesAmsLite ? "AMS Lite" : IsAnycubic ? "ACE 2 Pro" : IsMoonraker ? Loc.T("One per toolhead") : Code switch
     {
         "N10" => "AMS 3H, AMS, AMS 2 Pro, AMS HT",
         "N11" => "AMS 3P, AMS, AMS 2 Pro, AMS HT",
@@ -161,6 +173,15 @@ public sealed record PrinterModel
         M("O1S", "H2S", PrinterShape.Wide, "093", true, true, 65, true, true, true, false, 1, 350, 120, (340, 320, 340), false, true),
     ];
 
+    /// <summary>Snapmaker's four-toolhead printer and Anycubic's Kobra X, from their published specifications. Kept out of
+    /// <see cref="All"/>, which is Bambu Lab's line. Their "serial prefixes" are ones Bambu Bar puts before the printer's
+    /// own number.</summary>
+    public static PrinterModel SnapmakerU1 { get; } =
+        M("SNAPMAKER-U1", "Snapmaker U1", PrinterShape.Enclosed, "U1-", true, true, null, true, false, false, false, 1, 300, 100, (270, 270, 270), false, false);
+    public static PrinterModel AnycubicKobraX { get; } =
+        M("ANYCUBIC-KOBRA-X", "Anycubic Kobra X", PrinterShape.BedSlinger, "KX-", false, false, null, false, false, true, false, 1, 300, 100, (260, 260, 260), false, false);
+    private static readonly PrinterModel[] Known = [.. All, SnapmakerU1, AnycubicKobraX];
+
     /// <summary>Other ids the same models report (older firmware, Pro and V2 variants; the V2 ids are each profile's
     /// <c>subseries</c> in Bambu Studio's resources/printers).</summary>
     private static readonly Dictionary<string, string> Aliases = new(StringComparer.Ordinal)
@@ -175,17 +196,17 @@ public sealed record PrinterModel
     public static PrinterModel? Find(string code, string serial = "")
     {
         var prefix = (serial.Length > 3 ? serial[..3] : serial).ToUpperInvariant();
-        if (prefix.Length > 0 && All.FirstOrDefault(m => m.SerialPrefix == prefix) is { } match) return match;
+        if (prefix.Length > 0 && Known.FirstOrDefault(m => m.SerialPrefix == prefix) is { } match) return match;
         var upper = code.ToUpperInvariant();
         var id = Aliases.GetValueOrDefault(upper, upper);
-        return All.FirstOrDefault(m => m.Code == id);
+        return Known.FirstOrDefault(m => m.Code == id);
     }
 
     /// <summary>By display name ("P2S", "A1 mini") or model id; what the widgets get in their state.</summary>
     public static PrinterModel? Named(string? name)
     {
         if (string.IsNullOrEmpty(name)) return null;
-        return All.FirstOrDefault(m => string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase)) ?? Find(name);
+        return Known.FirstOrDefault(m => string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase)) ?? Find(name);
     }
 
     public static string NameFor(string code, string serial = "") => Find(code, serial)?.Name ?? Loc.T("Bambu Lab printer");

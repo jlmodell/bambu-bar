@@ -18,6 +18,12 @@ public enum AmsKind
     Ams3H,
     /// <summary>The P3C's 7-slot AMS, wired to its SwapTek tool rack (Bambu Studio's ZMULTI_B).</summary>
     Ams3P,
+    /// <summary>Not an AMS: the Snapmaker U1's four toolheads.</summary>
+    Toolheads,
+    /// <summary>Not an AMS: the four spools on an Anycubic Kobra X.</summary>
+    Rack,
+    /// <summary>The Anycubic ACE beside a Kobra X.</summary>
+    Ace,
 }
 
 internal sealed class AmsKindJsonConverter : JsonConverter<AmsKind>
@@ -86,8 +92,14 @@ public static class StatusText
         AmsKind.Pro2 => "AMS 2 Pro",
         AmsKind.Ht => "AMS HT",
         AmsKind.Ams3H => "AMS 3H",
+        AmsKind.Toolheads => Loc.T("Toolheads"),
+        AmsKind.Rack => Loc.T("Spools"),
+        AmsKind.Ace => "ACE",
         _ => "AMS 3P",
     };
+
+    /// <summary>A unit that stands on top of the printer in the drawings.</summary>
+    public static bool IsAms(this AmsKind k) => k is not (AmsKind.Toolheads or AmsKind.Rack or AmsKind.Ace);
 
     public static string Title(this IssueSeverity s) => s switch
     {
@@ -116,6 +128,10 @@ public sealed class Spool
     /// (128-135); the P3C's AMS 3P follows.</summary>
     public const int Ams3HBase = 1024;
     public const int Ams3PBase = 1056;
+    /// <summary>The Snapmaker U1's toolheads: 2048 + toolhead.</summary>
+    public const int ToolheadBase = 2048;
+    /// <summary>A Kobra X's spools: 3072 + 8 × unit + slot, unit 0 being the four on the printer.</summary>
+    public const int AnycubicBase = 3072;
 
     /// <summary>Global slot number: <c>unit * 4 + slot</c> for AMS units 0-3, <c>128 + n</c> for AMS HT, 254 for the
     /// external spool.</summary>
@@ -146,6 +162,8 @@ public sealed class Spool
     public IntRange? NozzleRange { get; set; }
 
     [JsonIgnore] public bool IsExternal => Id == ExternalId;
+    /// <summary>On a printer that isn't Bambu Lab's.</summary>
+    [JsonIgnore] public bool IsOtherMaker => Id >= ToolheadBase;
 
     [JsonIgnore]
     public string RemainText => !IsLoaded ? Loc.T("Empty", "Filament slot") : Remain is { } r ? $"{r}%" : "—";
@@ -214,7 +232,8 @@ public sealed class AmsUnit
 
     /// <summary>"AMS A", "AMS 2 Pro B"…</summary>
     [JsonIgnore]
-    public string Title => Kind is AmsKind.Ams3H or AmsKind.Ams3P ? Kind.Title()
+    public string Title => Kind is AmsKind.Ams3H or AmsKind.Ams3P or AmsKind.Toolheads or AmsKind.Rack ? Kind.Title()
+        : Kind == AmsKind.Ace ? Id > 1 ? $"ACE {Id}" : "ACE"
         : Id >= 128 ? $"{Kind.Title()} {Id - 127}"
         : $"{Kind.Title()} {(char)('A' + Math.Clamp(Id, 0, 25))}";
 

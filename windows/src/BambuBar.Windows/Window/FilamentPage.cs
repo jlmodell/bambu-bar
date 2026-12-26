@@ -184,7 +184,7 @@ internal sealed class FilamentPage(WindowContext ctx) : Page(ctx)
             string.Join(" · ", new[] { spool.ColorName, "#" + Hex(spool.Color) }.Where(p => !string.IsNullOrEmpty(p))),
         };
         if (spool.NozzleRange is { } range) lines.Add(Loc.F("Prints at %lld–%lld °C", range.Low, range.High));
-        if (spool.Remain is null)
+        if (spool.Remain is null && !spool.IsOtherMaker)
             lines.Add(spool.IsExternal ? Loc.T("The external holder can’t weigh the spool.") : Loc.T("Only Bambu Lab spools with an RFID tag report what’s left."));
         return string.Join("\n", lines);
     }

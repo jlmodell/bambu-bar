@@ -47,7 +47,7 @@ public sealed class PrinterSession : Observable, IDisposable
     public Action<PrinterSession>? OnHeartbeat { get; set; }
 
     private readonly PrinterStore _store;
-    private readonly PrinterConnection _connection = new();
+    private readonly IPrinterLink _connection;
     private readonly SynchronizationContext _context;
     private DemoDriver? _demo;
     private bool _insecure;
@@ -60,9 +60,18 @@ public sealed class PrinterSession : Observable, IDisposable
         Id = config.Serial;
         _config = config;
         _store = store;
+        if (config.IsBambu)
+        {
+            _connection = new PrinterConnection { OnStatus = (status, doc) => Received(status, ReportParser.WasCanceled(doc)) };
+        }
+        else
+        {
+            PollingLink link = config.IsMoonraker ? new MoonrakerConnection() : new AnycubicConnection();
+            link.OnStatus = status => Received(status, status.Canceled);
+            _connection = link;
+        }
         _context = _connection.Context;
         _connection.OnPhase = PhaseChanged;
-        _connection.OnStatus = (status, doc) => Received(status, ReportParser.WasCanceled(doc));
         _connection.OnAck = (command, ok, reason) =>
         {
             if (!ok) { _pendingLight = null; _pendingSpeed = null; DerivedChanged(); }
@@ -125,7 +134,7 @@ public sealed class PrinterSession : Observable, IDisposable
     /// <summary>Reconnects with the stored code, e.g. after the printer moved to a new IP address.</summary>
     public void Restart()
     {
-        if (_demo is not null || _store.Secrets.AccessCode(Config.Serial) is not { } code) return;
+        if (_demo is not null || SavedCode is not { } code) return;
         _activeCode = code;
         _connection.Start(Config, code, _insecure);
         Camera.Restart();
@@ -142,10 +151,12 @@ public sealed class PrinterSession : Observable, IDisposable
     public bool ChamberLightOn => _pendingLight ?? Status?.ChamberLightOn ?? false;
     public SpeedLevel Speed => _pendingSpeed ?? Status?.Speed ?? SpeedLevel.Standard;
     public string? AccessCode => _store.Secrets.AccessCode(Config.Serial);
+    /// <summary>The code to connect with; null when it's missing. A U1 usually needs none, so its missing code is an empty one.</summary>
+    public string? SavedCode => AccessCode ?? (Config.IsMoonraker ? "" : null);
     public bool IsDemo => _demo is not null;
     public string? CameraAccessCode => _activeCode ?? AccessCode;
     /// <summary>The camera appears only with both switches on: Settings → Camera, and this printer's on the Printer page settings.</summary>
-    public bool ShowsCamera => !IsDemo && _store.CameraEnabled && Config.CameraEnabled == true;
+    public bool ShowsCamera => !IsDemo && Config.IsBambu && _store.CameraEnabled && Config.CameraEnabled == true;
     /// <summary>RTSPS or the JPEG stream, by model.</summary>
     public CameraTransport CameraTransport => CameraTransports.ForModel(Config.ModelName);
 
@@ -164,6 +175,8 @@ public sealed class PrinterSession : Observable, IDisposable
         PrinterConnection.Phase.Connecting => Loc.T("Connecting…"),
         PrinterConnection.Phase.Online => Loc.T("Connected"),
         PrinterConnection.Phase.Offline => Loc.T("Offline"),
+        PrinterConnection.Phase.Unauthorized when Config.IsAnycubic => Loc.T("Anycubic login expired"),
+        PrinterConnection.Phase.Unauthorized when Config.IsMoonraker => Loc.T("API key needed"),
         PrinterConnection.Phase.Unauthorized => Loc.T("Access code rejected"),
         _ => Loc.T("Certificate not trusted"),
     };
@@ -171,6 +184,8 @@ public sealed class PrinterSession : Observable, IDisposable
     public string? LinkDetail => Phase switch
     {
         PrinterConnection.Phase.Offline o => o.Reason,
+        PrinterConnection.Phase.Unauthorized when Config.IsAnycubic => Loc.T("Sign in to Anycubic Slicer Next again, then get a new login token on the Printer page, under Settings → Login token → Change."),
+        PrinterConnection.Phase.Unauthorized when Config.IsMoonraker => Loc.T("The printer asks for a Moonraker API key. Enter it on the Printer page, under Settings → IP address → Change."),
         PrinterConnection.Phase.Unauthorized => Loc.T("Check the access code on the printer's screen (Settings → Network) and enter it again."),
         PrinterConnection.Phase.Certificate c => Loc.F("The printer's TLS certificate couldn't be verified: %@", c.Reason),
         _ => null,

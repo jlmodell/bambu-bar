@@ -17,8 +17,19 @@ public sealed record PrinterConfig
 
     public string ModelName => PrinterModel.NameFor(ModelCode, Serial);
     public PrinterModel? Model => PrinterModel.Find(ModelCode, Serial);
+    /// <summary>"Bambu Lab P2S", "Snapmaker U1".</summary>
+    public string FullModelName => Model?.FullName ?? Loc.F("Bambu Lab %@", ModelName);
+    /// <summary>A Snapmaker U1, reached through Moonraker: no access code needed, no announcements, no camera here.</summary>
+    public bool IsMoonraker => Model?.IsMoonraker == true;
+    /// <summary>An Anycubic Kobra X, reached through its account with a login token in place of the access code.</summary>
+    public bool IsAnycubic => Model?.IsAnycubic == true;
+    public bool IsBambu => Model?.IsBambu != false;
+    /// <summary>The serial as the printer has it.</summary>
+    public string DisplaySerial => IsBambu ? Serial : Serial[Math.Min(Serial.Length, Model!.SerialPrefix.Length)..];
+    /// <summary>The printer's number in the Anycubic account.</summary>
+    public long? AnycubicId => IsAnycubic && long.TryParse(DisplaySerial, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var id) ? id : null;
 
-    /// <summary>Printers listen on 8883; <c>host:port</c> reaches a mock printer (shared/scripts/fleet).</summary>
+    /// <summary>Bambu Lab printers listen on 8883, Moonraker on 7125; <c>host:port</c> reaches a mock printer (shared/scripts/fleet).</summary>
     public (string Host, int Port) Endpoint
     {
         get
@@ -27,9 +38,11 @@ public sealed record PrinterConfig
             var parts = Host.Split(':', StringSplitOptions.RemoveEmptyEntries);
             return parts.Length == 2 && ushort.TryParse(parts[1], out var port) && parts[1].All(char.IsAsciiDigit)
                 ? (parts[0], port)
-                : (Host, 8883);
+                : (Host, IsMoonraker ? MoonrakerPort : 8883);
         }
     }
+
+    private const int MoonrakerPort = 7125;
 
     /// <summary>What a printer is called before it has announced its own name: its model and the end of its serial
     /// ("P2S 495").</summary>

@@ -161,7 +161,7 @@ internal sealed class PrinterPage(WindowContext ctx) : Page(ctx)
     private static string Subtitle(PrinterSession? session)
     {
         if (session is null) return "";
-        var parts = new List<string> { Loc.F("Bambu Lab %@", session.Config.ModelName), session.Config.Host };
+        var parts = new List<string> { session.Config.FullModelName, session.Config.Host };
         if (session.Status?.Firmware is { } fw) parts.Add(Loc.F("Firmware %@", fw));
         return string.Join(" · ", parts);
     }
@@ -180,7 +180,8 @@ internal sealed class PrinterPage(WindowContext ctx) : Page(ctx)
         var s = session.Status!;
         const string dash = "—";
         var left = new Stack { Spacing = 10 };
-        left.Children.Add(W.DetailRow(Loc.T("Speed"), Loc.F("%@ (%lld%%)", session.Speed.Title(), session.Speed.Percent()), Icons.Speed(session.Speed, 13, Ctx.Brush(ThemeKeys.TextSecondary))));
+        if (session.Config.IsBambu)
+            left.Children.Add(W.DetailRow(Loc.T("Speed"), Loc.F("%@ (%lld%%)", session.Speed.Title(), session.Speed.Percent()), Icons.Speed(session.Speed, 13, Ctx.Brush(ThemeKeys.TextSecondary))));
         left.Children.Add(W.DetailRow(Loc.T("Nozzle"), NozzleText(s), W.Vector(Icons.Vector.Flame, Ctx)));
         if (s.DoorOpen is { } open)
             left.Children.Add(W.DetailRow(Loc.T("Door"), open ? Loc.T("Open", "Door") : Loc.T("Closed", "Door"), W.Glyph("")));
@@ -203,7 +204,7 @@ internal sealed class PrinterPage(WindowContext ctx) : Page(ctx)
         var left = new Stack { Spacing = 10 };
         left.Children.Add(W.DetailRow(Loc.T("Build volume"), model.BuildVolumeText, W.Glyph("")));
         left.Children.Add(W.DetailRow(Loc.T("Chamber"), model.ChamberText, W.Vector(Icons.Vector.Thermometer, Ctx)));
-        left.Children.Add(W.DetailRow(Loc.T("Nozzles"), model.NozzleCount == 2 ? Loc.F("Two, up to %lld °C", model.NozzleMax) : Loc.F("One, up to %lld °C", model.NozzleMax), W.Vector(Icons.Vector.Flame, Ctx)));
+        left.Children.Add(W.DetailRow(Loc.T("Nozzles"), model.NozzlesText, W.Vector(Icons.Vector.Flame, Ctx)));
         var right = new Stack { Spacing = 10 };
         right.Children.Add(W.DetailRow(Loc.T("Bed"), Loc.F("Up to %lld °C", model.BedMax), W.Vector(Icons.Vector.HeatWaves, Ctx)));
         var fans = new List<string> { Loc.T("Part cooling") };

@@ -56,31 +56,41 @@ internal sealed class PrinterSettingsGroup
         var nameControls = new Stack { Orientation = Orientation.Horizontal, Spacing = 8, Children = { _revert, _saveName, _name } };
         _body.Children.Add(W.Row(Loc.T("Name"), nameControls));
         _body.Children.Add(_announced.Host);
-        _body.Children.Add(W.Row(Loc.T("Model"), Ui.Text(Loc.F("Bambu Lab %@", config.ModelName), WRamp.Body, null, ThemeKeys.TextSecondary)));
-        _body.Children.Add(W.Row(Loc.T("Serial number"), Selectable(config.Serial, Loc.T("Serial number"))));
+        _body.Children.Add(W.Row(Loc.T("Model"), Ui.Text(config.FullModelName, WRamp.Body, null, ThemeKeys.TextSecondary)));
+        _body.Children.Add(W.Row(Loc.T("Serial number"), Selectable(config.DisplaySerial, Loc.T("Serial number"))));
         _body.Children.Add(W.Row(Loc.T("Status"), new StackPanel { Orientation = Orientation.Horizontal, Children = { _dot, _status } }));
 
         var change = W.Button(Loc.T("Change…"), EditConnection, small: true);
         change.Margin = new Thickness(10, 0, 0, 0);
-        _hostRow = W.Row(Loc.T("IP address"), new StackPanel { Orientation = Orientation.Horizontal, Children = { _host, change } });
+        _hostRow = W.Row(config.IsAnycubic ? Loc.T("Login token") : Loc.T("IP address"), new StackPanel { Orientation = Orientation.Horizontal, Children = { _host, change } });
         _host.VerticalAlignment = VerticalAlignment.Center;
         _body.Children.Add(_hostRow);
         _hostField.OnChange(UpdateReconnect).OnKeys(ApplyConnection, CancelConnection);
         _codeField.OnChange(UpdateReconnect).OnKeys(ApplyConnection, CancelConnection);
         _reconnect = W.Button(Loc.T("Reconnect"), ApplyConnection, accent: true);
         var buttons = new Stack { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right, Children = { W.Button(Loc.T("Cancel"), CancelConnection), _reconnect } };
-        _connectionEditor = new Stack
+        var editor = new Stack
         {
             Spacing = 14, Visibility = Visibility.Collapsed,
-            Children = { W.Row(Loc.T("IP address"), _hostField), W.Row(Loc.T("Access code"), _codeField), buttons },
+            Children = { W.Row(CodeTitle(config), _codeField), buttons },
         };
-        _body.Children.Add(_connectionEditor);
+        if (!config.IsBambu) AutomationProperties.SetName(_codeField.Secret!, CodeTitle(config));
+        // A Kobra X has no address, only its account's login.
+        if (config.IsAnycubic) editor.Children.Insert(1, OtherPrinters.TokenFinder(_codeField));
+        else editor.Children.Insert(0, W.Row(Loc.T("IP address"), _hostField));
+        _connectionEditor = editor;
+        _body.Children.Add(editor);
 
-        _body.Children.Add(W.Switch(Loc.T("Camera"), config.CameraEnabled == true, on => _ctx.Store.SetCameraEnabled(on, _serial), out _camera));
-        _body.Children.Add(W.Note(CameraTransports.ForModel(config.ModelName) == CameraTransport.Rtsps
+        var cameraSwitch = W.Switch(Loc.T("Camera"), config.CameraEnabled == true, on => _ctx.Store.SetCameraEnabled(on, _serial), out _camera);
+        var cameraNote = W.Note(CameraTransports.ForModel(config.ModelName) == CameraTransport.Rtsps
             ? Loc.T("Shows the printer's live view. It needs **LAN Only Liveview** turned on on the printer (Settings → Network on its screen).")
-            : Loc.T("Shows the printer's live view.")));
-        _body.Children.Add(_cameraWarning.Host);
+            : Loc.T("Shows the printer's live view."));
+        if (config.IsBambu)
+        {
+            _body.Children.Add(cameraSwitch);
+            _body.Children.Add(cameraNote);
+            _body.Children.Add(_cameraWarning.Host);
+        }
         _body.Children.Add(W.Divider());
         _body.Children.Add(_ignored.Host);
         _addCodeButton = W.Button(Loc.T("Add"), AddIgnoredCode, small: true);
@@ -90,10 +100,13 @@ internal sealed class PrinterSettingsGroup
         _addCodeFeedback.Visibility = Visibility.Collapsed;
         AutomationProperties.SetLiveSetting(_addCodeFeedback, AutomationLiveSetting.Polite);
         var addCodeRow = new Stack { Orientation = Orientation.Horizontal, Spacing = 8, Children = { _addCodeField, _addCodeButton } };
-        _body.Children.Add(new Stack { Spacing = 4, Children = { addCodeRow, _addCodeFeedback } });
+        // The codes to type are Bambu Lab's.
+        if (config.IsBambu) _body.Children.Add(new Stack { Spacing = 4, Children = { addCodeRow, _addCodeFeedback } });
         _body.Children.Add(W.Divider());
         var forgetRow = Ui.Columns("*", "Auto");
-        var follows = W.Note(Loc.T("Bambu Bar follows the printer if its IP address changes."));
+        var follows = W.Note(config.IsAnycubic ? Loc.T("Bambu Bar asks Anycubic's cloud about this printer once a minute.")
+            : config.IsMoonraker ? Loc.T("Reserve this address for the printer in your router: Bambu Bar can't follow a Snapmaker to a new one.")
+            : Loc.T("Bambu Bar follows the printer if its IP address changes."));
         follows.VerticalAlignment = VerticalAlignment.Center;
         forgetRow.Children.Add(Ui.At(follows, 0));
         var forget = W.Button(Loc.T("Forget Printer…"), Forget);
@@ -163,7 +176,7 @@ internal sealed class PrinterSettingsGroup
             list.Children.Add(W.Row(Loc.T("Ignored codes"), ids.Count == 0
                 ? Ui.Text(Loc.T("None"), WRamp.Body, null, ThemeKeys.TextSecondary)
                 : new Border()));
-            if (ids.Count == 0)
+            if (ids.Count == 0 && config.IsBambu)
                 list.Children.Add(W.Note(Loc.T("To stop showing a code for this printer, click **Ignore** on an issue or in Activity, or enter a code below.")));
             var model = config.Serial.Length >= 3 ? config.Serial[..3] : null;
             foreach (var id in ids)
@@ -263,7 +276,7 @@ internal sealed class PrinterSettingsGroup
         _hostRow.Visibility = Visibility.Collapsed;
         _connectionEditor.Visibility = Visibility.Visible;
         UpdateReconnect();
-        _hostField.FocusInput();
+        (Config.IsAnycubic ? _codeField : _hostField).FocusInput();
     }
 
     private void CancelConnection()
@@ -272,13 +285,16 @@ internal sealed class PrinterSettingsGroup
         _hostRow.Visibility = Visibility.Visible;
     }
 
-    private void UpdateReconnect() => _reconnect.IsEnabled = _hostField.Text.Trim().Length > 0 && _codeField.Text.Length >= 4;
+    private void UpdateReconnect() => _reconnect.IsEnabled = _hostField.Text.Trim().Length > 0 && (_codeField.Text.Length >= 4 || Config.IsMoonraker);
+
+    private static string CodeTitle(PrinterConfig config) => config.IsAnycubic ? Loc.T("Login token")
+        : config.IsMoonraker ? Loc.T("API key (optional)") : Loc.T("Access code");
 
     private void ApplyConnection()
     {
         var host = _hostField.Text.Trim();
         var code = _codeField.Text;
-        if (host.Length == 0 || code.Length < 4 || _ctx.Store.Session(_serial) is null) return;
+        if (host.Length == 0 || (code.Length < 4 && !Config.IsMoonraker) || _ctx.Store.Session(_serial) is null) return;
         _ctx.Store.Connect(Config with { Host = host }, code);
         CancelConnection();
     }
