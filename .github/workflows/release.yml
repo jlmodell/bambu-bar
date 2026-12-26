@@ -1,0 +1,47 @@
+name: Release
+
+# Publishes a GitHub release from a Build run that has already passed. Nothing is built here: the files are that run's.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: The Build run to publish
+        required: true
+      tag:
+        description: The release's tag, such as v3.2.2-fork.1
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN: ${{ inputs.run_id }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check the run
+        run: |
+          run=$(gh api "repos/$GH_REPO/actions/runs/$RUN")
+          test "$(jq -r .path <<<"$run")" = .github/workflows/build.yml
+          test "$(jq -r .conclusion <<<"$run")" = success
+          test "$(jq -r .head_repository.full_name <<<"$run")" = "$GH_REPO"
+          echo "SHA=$(jq -r .head_sha <<<"$run")" >> "$GITHUB_ENV"
+      - name: Collect its files
+        run: |
+          for name in Bambu-Bar-windows-installer-win-x64 Bambu-Bar-windows-installer-win-arm64 Bambu-Bar-macos rainmeter-source; do
+            gh run download "$RUN" -n "$name" -D "in/$name"
+          done
+          mkdir out && find in -type f -exec cp {} out/ \;
+          ls -l out
+          cd out && for sum in *.sha256; do sha256sum -c "$sum"; done
+      - name: Publish
+        run: gh release create "$TAG" out/* --target "$SHA" --title "Bambu Bar ${TAG#v}" --notes-file docs/fork-release-notes.md
